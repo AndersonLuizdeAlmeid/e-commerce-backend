@@ -129,7 +129,7 @@ O checkout segue o arquivo 26 §4.6, com uma versão rodando na loja para aprova
 | # | O que falta | Quando | Impacto se não chegar |
 |---|-------------|--------|-----------------------|
 | 1 | ✅ **Conta e aplicação no Mercado Pago**, com credenciais de teste | Feito em 08/11/2026 | — |
-| 2 | **Contas de teste** no painel de desenvolvedores: uma compradora | Antes de validar a 4.3 | O pagamento real no sandbox fica sem validar |
+| 2 | ~~Contas de teste: uma compradora~~ Não precisa: o sandbox aceita a conta normal da loja com cartão de teste (§10). O que precisa é a aplicação com **API de Pagamentos** | Antes de validar a 4.3 | Com API de Orders, todo pagamento volta recusado |
 | 3 | **Colocar as credenciais de teste** no `/opt/mo/.env` da VM e nos user-secrets da sua máquina. O roteiro mostra o comando; **o Access Token nunca vem para o chat** | Na 4.3 | A VM segue com o gateway falso |
 | 4 | **Ligar o Funnel** na política do Tailscale (P2), cadastrar a URL do webhook na aplicação do Mercado Pago, com o evento "Pagamentos", e guardar a assinatura secreta no `.env` | Na 4.3 | Sem webhook, a confirmação depende da reconciliação a cada 15 min |
 | 5 | **E-mail da loja** para receber o aviso de pedido pago (P12) | Na 4.3 | Em dev vai para o Mailpit; em produção é obrigatório |
@@ -289,9 +289,29 @@ Código das cinco fatias pronto, testado e **já na `main` dos dois repositório
 
 | # | O que falta | Quem |
 |---|-------------|------|
-| 1 | Credenciais de teste, assinatura secreta e chave pública no `/opt/mo/.env`; Funnel e URL do webhook no Mercado Pago (roteiro no `deploy/dev/README.md`) | Você |
-| 2 | Conta compradora de teste no Mercado Pago, para C9 e C11 | Você |
-| 3 | Rodar C7, C9 e C11 no sandbox e gravar respostas reais nos testes do adaptador | Eu, depois do 1 e do 2 |
+| 1 | ✅ Credenciais de teste, assinatura secreta e chave pública no `/opt/mo/.env`; Funnel e URL do webhook no Mercado Pago (roteiro no `deploy/dev/README.md`). Cartão de teste aprovado na loja de teste em 10/12/2026 (§10) | Você |
+| 2 | ~~Conta compradora de teste no Mercado Pago~~ Não precisa (§10) | — |
+| 3 | Rodar C7, C9 e C11 no sandbox e gravar respostas reais nos testes do adaptador | Eu, depois do 1 |
 | 4 | Aprovar o visual do checkout e do pagamento | Loja |
 | 5 | Celular de verdade (C13): checkout com o dedo e cópia do código PIX | Você |
 | 6 | Rodar `fase-4-1-schema.sql` a `fase-4-3-schema.sql` no DBeaver, se for usar o banco local por ele (o migrator do container já aplica sozinho) | Você |
+
+## 10. Sandbox do Mercado Pago na prática (10/12/2026)
+
+O primeiro pagamento de cartão no sandbox, na loja de teste, só passou depois de três ajustes no painel. Nenhum era
+código; o roteiro do `deploy/dev/README.md` ("Pagamentos com o Mercado Pago") traz os três e uma tabela de diagnóstico.
+
+- **Tipo de API da aplicação.** A aplicação foi criada com **API de Orders**. Nesse tipo, as credenciais de teste vêm
+  como `APP_USR-...` e não valem para `POST /v1/payments`, que é o que o adaptador chama: todo pagamento voltava
+  `401 Unauthorized use of live credentials` (código 7), e a loja mostrava 422. Trocando para **API de Pagamentos**, o
+  painel gerou credenciais novas, `TEST-...`.
+- **Par de credenciais.** Logo depois da troca, a loja já usava a chave pública nova e a API ainda o token antigo: 503.
+  Public Key e Access Token saem da mesma aba Teste e vão juntos para o `.env`, seguidos de `mo-compose up -d api web`.
+- **Conta compradora de teste não é necessária** (item 2 da §6 e da §9): a documentação do Mercado Pago diz que basta
+  credencial de teste e cartão de teste, e o pagamento passou com a conta normal da loja.
+
+Por isso a trava de produção em `PaymentRegistration` (recusa token `TEST-` em Production) continua valendo: com API
+de Pagamentos, credencial de teste sempre começa com `TEST-`.
+
+Ainda falta: confirmar que a aprovação chegou pelo webhook do Funnel (C9), o estorno no sandbox (C11) e gravar as
+respostas reais nos testes do adaptador.

@@ -114,9 +114,15 @@ Para voltar ao desenvolvimento, apague as linhas acima do `.env`, volte as vari�
 Sem configuração nenhuma, a API usa a plataforma falsa: o PIX aparece e a tela mostra "Simular pagamento aprovado".
 Para usar o sandbox do Mercado Pago:
 
-1. **Credenciais de teste** (painel de desenvolvedores → sua aplicação → Credenciais de teste). Na VM, edite
-   `/opt/mo/.env` como root e acrescente as linhas abaixo, colando os valores **direto no arquivo** (não mande print
-   nem cole no chat):
+0. **Aplicação do tipo certo** (painel de desenvolvedores → sua aplicação → Editar aplicação → Solução integrada).
+   Tipo de solução **Checkout Transparente** e Tipo de API **API de Pagamentos**. A integração chama `POST /v1/payments`;
+   com **API de Orders**, as credenciais de teste vêm como `APP_USR-...`, não valem para `/v1/payments` e todo pagamento
+   volta recusado com `Unauthorized use of live credentials` (código 7). Depois de trocar o tipo, copie as credenciais
+   de novo: elas mudam.
+1. **Credenciais de teste** (sua aplicação → Credenciais → aba **Teste**). As duas começam com **`TEST-`** e saem da
+   mesma tela: Public Key e Access Token formam um par, e misturar pares quebra o pagamento. Não precisa de conta de
+   teste (compradora): o pagamento sai com a conta normal da loja e um cartão de teste. Na VM, edite `/opt/mo/.env`
+   como root e acrescente as linhas abaixo, colando os valores **direto no arquivo** (não mande print nem cole no chat):
 
    ```
    PAYMENTS_PROVIDER=MercadoPago
@@ -125,7 +131,16 @@ Para usar o sandbox do Mercado Pago:
    MERCADOPAGO_PUBLIC_KEY=TEST-...
    ```
 
-   Depois, `mo-compose up -d api web`. A chave pública é a única que a loja usa (no formulário do cartão).
+   Depois, `mo-compose up -d api web` (a API só lê o token ao subir). A chave pública é a única que a loja usa (no
+   formulário do cartão). Para conferir sem mostrar os segredos (início, tamanho e fim; a assinatura fica oculta):
+
+   ```bash
+   awk '/^(MERCADOPAGO_|PAYMENTS_)/{k=substr($0,1,index($0,"=")-1); v=substr($0,index($0,"=")+1); print NR": "k"  inicio="substr(v,1,5)"  tamanho="length(v)"  fim="(k ~ /SECRET/ ? "(oculto)" : substr(v,length(v)-5))}' /opt/mo/.env
+   docker inspect mo-dev-api-1 --format '{{range .Config.Env}}{{println .}}{{end}}' | grep AccessToken | tail -c 7
+   ```
+
+   Uma linha por variável, token e chave começando com `TEST-`, e o fim do segundo comando igual ao do Access Token
+   no painel (se não for, a API está com a configuração antiga: recrie com `mo-compose up -d api web`).
 2. **Webhook pela internet, só no caminho dele.** Cole a política nova (`tailscale-policy.hujson`, que libera o
    Funnel só para a VM) e rode na VM:
 
@@ -136,10 +151,37 @@ Para usar o sandbox do Mercado Pago:
 
    A URL pública é `https://<nome-da-vm>.<sua-rede>.ts.net:10000/api/v1/webhooks/payments/mercadopago`. Confira com
    `curl -i -X POST` nela: sem assinatura a resposta é `401`, e qualquer outro caminho da porta 10000 dá `404`.
-3. **Cadastrar a URL no Mercado Pago** (aplicação → Webhooks → modo de teste), marcar o evento **Pagamentos** e salvar.
-   A **assinatura secreta** que aparece ali é o `MERCADOPAGO_WEBHOOK_SECRET` do passo 1.
+3. **Cadastrar a URL no Mercado Pago** (aplicação → Configuração de webhooks → aba **Teste**), marcar **só o evento
+   Pagamentos** e salvar. Os outros eventos (reclamações, contestações, Card Updater...) a loja não usa: chegam,
+   viram ruído e alguns aparecem como erro no painel. A **assinatura secreta** que aparece ali é o
+   `MERCADOPAGO_WEBHOOK_SECRET` do passo 1.
 
 Sem o passo 2, os pagamentos continuam sendo confirmados pela reconciliação, que consulta os pendentes a cada 5 minutos.
+
+### Testar com cartão
+
+Cartão de teste do Mercado Pago, por exemplo Mastercard `5031 4332 1540 6351` (ou `5480 8328 0103 3311`), CVV `123`,
+validade `11/30`, CPF `123.456.789-09`. O **nome do titular** decide o resultado: `APRO` aprovado, `CONT` pendente,
+`OTHE` recusado, `FUND` sem saldo, `SECU` CVV inválido. O PIX gera QR de verdade, mas no sandbox não há como pagá-lo:
+ele fica pendente.
+
+### Quando o pagamento falha
+
+A loja mostra só uma mensagem genérica; o motivo está no log da API, que grava a resposta inteira do Mercado Pago (sem
+token):
+
+```bash
+docker logs mo-dev-api-1 --since 2h 2>&1 | grep -iE "Mercado Pago respondeu|Falha ao falar com o Mercado Pago" | tail -n 5
+```
+
+O `docker logs` só mostra o container atual: se a API foi recriada depois do erro, tente o pagamento de novo antes.
+
+| Na loja (resposta da API) | No log | Causa provável |
+|---|---|---|
+| 422 "O Mercado Pago recusou o pagamento" | `respondeu 401` com `Unauthorized use of live credentials` (código 7) | Aplicação com **API de Orders** ou credenciais `APP_USR-...`: passo 0 |
+| 422 | outro 4xx (token de cartão inválido, `payment_method_id`) | Public Key e Access Token de pares diferentes: passo 1 |
+| 503 "Não foi possível falar com o Mercado Pago" | `respondeu 5xx` ou `Falha ao falar` | Mercado Pago fora do ar, tempo limite, ou par de credenciais desencontrado logo depois de trocá-las |
+| Pagamento aprovado, mas o pedido demora até 5 min | `Webhook do Mercado Pago recusado` ou `Assinatura do webhook não confere` | Assinatura secreta diferente da do painel, ou Funnel parado: passos 2 e 3 |
 
 ## Backup e restauração
 
