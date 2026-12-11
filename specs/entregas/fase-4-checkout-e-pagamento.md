@@ -298,8 +298,8 @@ Código das cinco fatias pronto, testado e **já na `main` dos dois repositório
 
 ## 10. Sandbox do Mercado Pago na prática (10/12/2026)
 
-O primeiro pagamento de cartão no sandbox, na loja de teste, só passou depois de três ajustes no painel. Nenhum era
-código; o roteiro do `deploy/dev/README.md` ("Pagamentos com o Mercado Pago") traz os três e uma tabela de diagnóstico.
+O primeiro pagamento de cartão no sandbox, na loja de teste, só passou depois de quatro ajustes no painel. Nenhum era
+código; o roteiro do `deploy/dev/README.md` ("Pagamentos com o Mercado Pago") traz os quatro e uma tabela de diagnóstico.
 
 - **Tipo de API da aplicação.** A aplicação foi criada com **API de Orders**. Nesse tipo, as credenciais de teste vêm
   como `APP_USR-...` e não valem para `POST /v1/payments`, que é o que o adaptador chama: todo pagamento voltava
@@ -313,5 +313,14 @@ código; o roteiro do `deploy/dev/README.md` ("Pagamentos com o Mercado Pago") t
 Por isso a trava de produção em `PaymentRegistration` (recusa token `TEST-` em Production) continua valendo: com API
 de Pagamentos, credencial de teste sempre começa com `TEST-`.
 
-Ainda falta: confirmar que a aprovação chegou pelo webhook do Funnel (C9), o estorno no sandbox (C11) e gravar as
-respostas reais nos testes do adaptador.
+- **Assinatura do webhook vem da aba Produção** (11/12/2026). Com a assinatura da aba Teste no `.env`, todo aviso
+  chegava pelo Funnel com `data.id`, `x-request-id` e `ts` certos, e mesmo assim voltava `401`. Capturando um aviso na
+  VM e recalculando o HMAC no próprio servidor, nenhuma montagem do manifesto conferia com essa chave; com a da aba
+  Produção, confere no formato oficial (`id:…;request-id:…;ts:…;`), o mesmo do `MercadoPagoSignature`. O código estava
+  certo. A assinatura não cobra nada (a cobrança depende do Access Token `TEST-`) e a API consulta o pagamento antes de
+  confirmar o pedido.
+
+**C9 ✅ em 11/12/2026:** cartão de teste aprovado na loja de teste e aviso `payment.created` entregue com `200` pelo
+Funnel (painel do Mercado Pago → Webhooks).
+
+Ainda falta: o estorno no sandbox (C11), o PIX (C7) e gravar as respostas reais nos testes do adaptador.

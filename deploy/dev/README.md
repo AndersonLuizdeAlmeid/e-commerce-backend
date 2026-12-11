@@ -153,8 +153,16 @@ Para usar o sandbox do Mercado Pago:
    `curl -i -X POST` nela: sem assinatura a resposta é `401`, e qualquer outro caminho da porta 10000 dá `404`.
 3. **Cadastrar a URL no Mercado Pago** (aplicação → Configuração de webhooks → aba **Teste**), marcar **só o evento
    Pagamentos** e salvar. Os outros eventos (reclamações, contestações, Card Updater...) a loja não usa: chegam,
-   viram ruído e alguns aparecem como erro no painel. A **assinatura secreta** que aparece ali é o
-   `MERCADOPAGO_WEBHOOK_SECRET` do passo 1.
+   viram ruído e alguns aparecem como erro no painel.
+
+   **Assinatura secreta: use a da aba Produção**, mesmo testando. O Mercado Pago assina os avisos de teste com ela; a
+   da aba Teste não confere e todo aviso volta `401` (visto em 11/12/2026). Ela vai no `MERCADOPAGO_WEBHOOK_SECRET`
+   do passo 1, seguido de `mo-compose up -d api`. Não cobra nada: só confere a origem do aviso, a cobrança depende do
+   Access Token `TEST-`, e a API consulta o pagamento no Mercado Pago antes de confirmar o pedido. Como é a mesma que
+   vai valer no lançamento, trate como segredo (sem print, sem chat).
+
+   Para conferir no painel: aplicação → **Webhooks** mostra cada entrega com o status que a API devolveu (`200`
+   entregue, `401` assinatura recusada).
 
 Sem o passo 2, os pagamentos continuam sendo confirmados pela reconciliação, que consulta os pendentes a cada 5 minutos.
 
@@ -181,7 +189,33 @@ O `docker logs` só mostra o container atual: se a API foi recriada depois do er
 | 422 "O Mercado Pago recusou o pagamento" | `respondeu 401` com `Unauthorized use of live credentials` (código 7) | Aplicação com **API de Orders** ou credenciais `APP_USR-...`: passo 0 |
 | 422 | outro 4xx (token de cartão inválido, `payment_method_id`) | Public Key e Access Token de pares diferentes: passo 1 |
 | 503 "Não foi possível falar com o Mercado Pago" | `respondeu 5xx` ou `Falha ao falar` | Mercado Pago fora do ar, tempo limite, ou par de credenciais desencontrado logo depois de trocá-las |
-| Pagamento aprovado, mas o pedido demora até 5 min | `Webhook do Mercado Pago recusado` ou `Assinatura do webhook não confere` | Assinatura secreta diferente da do painel, ou Funnel parado: passos 2 e 3 |
+| Pagamento aprovado, mas o pedido demora até 5 min; no painel, entregas `401` | `Webhook do Mercado Pago recusado` ou `Assinatura do webhook não confere` | Assinatura da aba **Teste** no `.env` (tem que ser a da **Produção**), assinatura trocada sem recriar a API, ou Funnel parado: passos 2 e 3 |
+
+Para tirar a dúvida da assinatura sem mexer no `.env`, crie na VM um script que captura o próximo aviso (só a URL,
+`x-signature` e `x-request-id`, na porta local da API) e confere uma assinatura digitada escondida:
+
+```bash
+cat > /root/mp-webhook-check.sh <<'SCRIPT'
+#!/usr/bin/env bash
+# Confere a assinatura do próximo webhook do Mercado Pago. Não grava segredo nem token.
+command -v tcpdump >/dev/null || apt-get install -y tcpdump
+read -rsp "Assinatura para testar (Enter = usar a do .env): " SECRET; echo
+[ -z "$SECRET" ] && SECRET=$(grep '^MERCADOPAGO_WEBHOOK_SECRET=' /opt/mo/.env | cut -d= -f2-)
+echo "Esperando o aviso (até 5 min)... faça uma compra de teste agora (cartão, nome APRO)."
+F=$(mktemp)
+timeout 300 tcpdump -l -i lo -A -s 0 'tcp dst port 3101' 2>/dev/null \
+  | grep --line-buffered -aiE 'POST /api/v1/webhooks/payments|^x-signature:|^x-request-id:' | head -n 3 > "$F"
+DATA_ID=$(grep -aoP 'data\.id=\K[0-9A-Za-z]+' "$F" | head -1)
+REQUEST_ID=$(grep -ai '^x-request-id:' "$F" | head -1 | cut -d: -f2- | tr -d ' \r')
+SIG=$(grep -ai '^x-signature:' "$F" | head -1 | cut -d: -f2- | tr -d ' \r'); rm -f "$F"
+TS=$(echo "$SIG" | tr ',' '\n' | grep '^ts=' | cut -d= -f2); V1=$(echo "$SIG" | tr ',' '\n' | grep '^v1=' | cut -d= -f2)
+[ -z "$V1" ] && { echo "Nenhum aviso capturado."; exit 1; }
+echo "data.id=$DATA_ID ts=$TS"
+h=$(printf '%s' "id:$DATA_ID;request-id:$REQUEST_ID;ts:$TS;" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')
+[ "$h" = "$V1" ] && echo "BATE: é esta a assinatura certa." || echo "NAO BATE: o Mercado Pago assina com outra chave."
+SCRIPT
+chmod +x /root/mp-webhook-check.sh && /root/mp-webhook-check.sh
+```
 
 ## Backup e restauração
 
