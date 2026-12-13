@@ -77,6 +77,8 @@ Todas as ações do GitHub fixadas por SHA; o Trivy roda pela imagem oficial fix
 - Backend e loja são publicados cada um pelo seu repositório; mudança que mexe nos dois vai backend primeiro.
 - Os segredos do ambiente são gerados na própria VM e nunca passam pelo GitHub.
 
+**Antes do domínio (Infra 2, decidida em 13/12/2026):** o ambiente de testes sai da VM compartilhada na França para a VM própria da loja em São Paulo, com o mesmo `deploy/dev`.
+
 **Depois, com domínio e VM própria (fora da Infra 1):**
 
 - `main` → deploy automático em **Staging** (migrator roda antes da API).
@@ -107,7 +109,7 @@ Cloudflare (DNS, TLS, CDN, proteção — plano grátis)
                 └── postgres 17 (volume local)
 ```
 
-- **Tamanho mínimo:** 2 vCPU e **4 GB de RAM** (Next.js + .NET + PostgreSQL juntos). Preferir região **São Paulo** (latência e TTFB para o Google); fora do Brasil, a CDN da Cloudflare compensa nas páginas em cache.
+- **Tamanho mínimo:** 2 vCPU e **4 GB de RAM** (Next.js + .NET + PostgreSQL juntos). Região **São Paulo, obrigatória** (T14, 13/12/2026): o Melhor Envio bloqueia IP de fora do Brasil, e a loja ficaria sem frete real. De quebra, melhora a latência e o TTFB para o Google. A VM é a da Infra 2 (`entregas/infra-2-vm-brasil.md`), que recebe primeiro o ambiente de testes e depois staging e produção.
 - **Por que não Vercel:** o plano Hobby da Vercel não permite uso comercial; o Pro é pago por mês e separaria front e API em dois lugares.
 - **Backup:** `pg_dump` diário compactado para o Cloudflare R2 (mesmo bucket das fotos, prefixo privado), retenção de 7 dias, e teste de restauração mensal. No dev da VM, por enquanto, o backup fica na própria VM (`mo-backup`/`mo-restore`, 7 dias, só o banco).
 - **Riscos aceitos no MVP:** ponto único de falha e manutenção do SO por nossa conta (atualizações automáticas de segurança ligadas). Quando o volume crescer: banco gerenciado primeiro, depois segunda instância da API (aí entra Redis como L2 do HybridCache).

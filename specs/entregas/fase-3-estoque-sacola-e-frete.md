@@ -1,6 +1,6 @@
 # Entrega — Fase 3: Estoque, sacola e frete
 
-**Status:** Planejada em 02/11/2026. **Fatias 3.1 e 3.2 implementadas e validadas com banco, API em container e build de produção em 02/11/2026** (seção 8); na 3.1 faltam a câmera e o leitor USB de verdade. **Fatia 3.3 implementada; a cotação do sandbox do Melhor Envio foi validada em 13/12/2026 por fora da loja** (do PC, com o token real), mas **a VM de dev não alcança o Melhor Envio**: o firewall deles bloqueia o IP da VM, que fica na França (seção 8, 13/12/2026). **Fatia 3.4 implementada e validada com banco, API em container e build de produção.**
+**Status:** Planejada em 02/11/2026. **Fatias 3.1 e 3.2 implementadas e validadas com banco, API em container e build de produção em 02/11/2026** (seção 8); na 3.1 faltam a câmera e o leitor USB de verdade. **Fatia 3.3 implementada; a cotação do sandbox do Melhor Envio foi validada em 13/12/2026 por fora da loja** (do PC, com o token real), mas **a VM de dev não alcança o Melhor Envio**: o firewall deles bloqueia o IP da VM, que fica na França (seção 8, 13/12/2026). A loja vai para uma VM em São Paulo ([Infra 2](infra-2-vm-brasil.md)), onde a 3.3 fecha. **Fatia 3.4 implementada e validada com banco, API em container e build de produção.**
 **Repositórios:** `e-commerce-backend` e `e-commerce-frontend` (branch `feat/fase-3` nos dois).
 
 ## 1. Contexto
@@ -188,7 +188,7 @@ Primeiro só build (A), depois banco pelo DBeaver (B) e por último execução (
 |-------|----------|
 | 3.1 — Estoque | Implementada e validada em 02/11/2026; falta leitura com aparelho real |
 | 3.2 — Sacola | Implementada e validada em 02/11/2026; falta aprovar o visual |
-| 3.3 — Cotação de frete | Implementada em 02/11/2026. Token, IDs de serviço e formato da resposta conferidos no sandbox em 13/12/2026. **Não fecha enquanto a API não alcançar o Melhor Envio** (IP da VM bloqueado) |
+| 3.3 — Cotação de frete | Implementada em 02/11/2026. Token, IDs de serviço e formato da resposta conferidos no sandbox em 13/12/2026. **Fecha na VM de São Paulo** ([Infra 2](infra-2-vm-brasil.md)); a da França é bloqueada |
 | 3.4 — Regras de frete | Implementada e validada em 02/11/2026, sobre o provedor falso |
 
 ### 3.1 — Validação (02/11/2026)
@@ -300,7 +300,7 @@ As regras não dependem do provedor: são aplicadas sobre o preço que ele devol
 
 | Pendência | Situação |
 |-----------|----------|
-| Cotação real (C11, C13, C14) | ⏳ Token pronto e resposta conferida (13/12/2026); depende de a API alcançar o Melhor Envio |
+| Cotação real (C11, C13, C14) | ⏳ Token pronto e resposta conferida (13/12/2026); falta a VM de São Paulo ([Infra 2](infra-2-vm-brasil.md)) |
 | Câmera e leitor USB reais (C5), toque em celular | ⏳ Depende de aparelho |
 | Aprovação do visual da sacola | ⏳ Depende da loja |
 
@@ -321,7 +321,7 @@ Conta e token de sandbox criados (escopo `shipping-calculate`), com `SHIPPING_PR
 
 A chamada de teste usou `package`, e o adaptador envia `products` com `services=1,2`: o formato da resposta é o mesmo, mas a primeira cotação pela própria API ainda precisa ser conferida.
 
-**Para fechar a 3.3:** a API precisa sair por um IP que o Melhor Envio aceite: liberação do IP da VM pelo suporte deles, ou a VM de produção no Brasil (6.5). Depois, conferir C11, C13 e C14 na loja.
+**Para fechar a 3.3:** decidido em 13/12/2026 alugar uma VM em São Paulo para a loja ([Infra 2](infra-2-vm-brasil.md)). Nela: conferir que o Melhor Envio aceita o IP (C1 da Infra 2), ligar o sandbox pelo README de `deploy/dev`, configurar o frete no painel e conferir C11, C13 e C14.
 
 ## 9. Riscos e pontos de atenção
 
@@ -331,5 +331,5 @@ A chamada de teste usou `package`, e o adaptador envia `products` com `services=
 | Fila serial do Outbox (risco aberto na 2B): sequências de entrada podem atrasar e-mails | P12 reduz o volume ao mínimo. A revisão segue na Fase 6 |
 | A mescla soma: uma resposta perdida seguida de nova tentativa duplicaria as quantidades | Reenvio só no próximo login. Se aparecer em uso real, a mescla ganha `Idempotency-Key` |
 | Respostas reais do Melhor Envio podem diferir da documentação | ✅ Conferido em 13/12/2026: os testes do adapter usam respostas gravadas do sandbox |
-| O Melhor Envio bloqueia IP de fora do Brasil (visto com a VM na França, `E-WAF-0003`) | A VM de produção (6.5) precisa estar no Brasil, ou ter o IP liberado pelo suporte do Melhor Envio. Sem isso, a loja só vende com o frete de contingência |
+| O Melhor Envio bloqueia IP de fora do Brasil (visto com a VM na França, `E-WAF-0003`) | Decidido em 13/12/2026 (T14): VM da loja em São Paulo ([Infra 2](infra-2-vm-brasil.md)), com o IP conferido antes de qualquer configuração |
 | A lista de serviços (PAC e SEDEX) depende de identificadores do provedor | ✅ Conferidos no sandbox em 13/12/2026: PAC = 1, SEDEX = 2, os padrões da configuração |

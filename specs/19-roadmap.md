@@ -37,7 +37,7 @@ Entregas incrementais em **fatias verticais**: cada fase vai do banco à tela e 
 - Frontend: login, cadastro, recuperar senha, confirmar e-mail; admin de catálogo.
 
 ## Fase 3 — Estoque, carrinho e frete
-> Planejada em 02/11/2026, em quatro fatias; **3.1 (estoque), 3.2 (sacola) e 3.4 (regras) implementadas e validadas**, faltando testes com aparelho real; **3.3 (cotação) implementada; token e resposta conferidos no sandbox em 13/12/2026, mas o Melhor Envio bloqueia o IP da VM (França)**: [entregas/fase-3-estoque-sacola-e-frete.md](entregas/fase-3-estoque-sacola-e-frete.md).
+> Planejada em 02/11/2026, em quatro fatias; **3.1 (estoque), 3.2 (sacola) e 3.4 (regras) implementadas e validadas**, faltando testes com aparelho real; **3.3 (cotação) implementada; token e resposta conferidos no sandbox em 13/12/2026, mas o Melhor Envio bloqueia o IP da VM (França). Fecha na VM do Brasil (Infra 2)**: [entregas/fase-3-estoque-sacola-e-frete.md](entregas/fase-3-estoque-sacola-e-frete.md).
 - Estoque por variação (RF-052), carrinho + merge (RF-030/031).
 - **Integração Correios** (ou agregador), regras de frete, simulador por CEP (RF-032, RF-058).
 - Frontend: carrinho com frete; admin de estoque e regras de frete.
@@ -48,6 +48,13 @@ Entregas incrementais em **fatias verticais**: cada fase vai do banco à tela e 
 - VM compartilhada endurecida (SSH, fail2ban, firewall, atualizações automáticas); loja, API e Mailpit só pela rede privada do Tailscale, com HTTPS.
 - Backup diário do banco e restauração com um comando.
 - *Fica para depois do domínio:* staging e produção em VM própria, Cloudflare, R2, Resend e alertas.
+
+## Infra 2 — VM da loja no Brasil 📝 (decidida em 13/12/2026)
+> Plano, requisitos e validação: [entregas/infra-2-vm-brasil.md](entregas/infra-2-vm-brasil.md).
+- O Melhor Envio bloqueia o IP da VM na França (`E-WAF-0003`): a loja passa para uma VM própria em **São Paulo** (T14).
+- Primeiro recebe o ambiente de testes atual (mesmo `deploy/dev`), para fechar a 3.3 com o frete real; na 6.5, recebe staging e produção.
+- Primeiro passo depois do aluguel: conferir que o Melhor Envio aceita o IP novo, antes de qualquer configuração.
+- A VM da Contabo continua ligada até a nova ser validada.
 
 ## Fase 4 — Checkout e pagamento
 > 🔎 **Implementada em 08/11/2026** nas cinco fatias (endereços, pedido, PIX e webhook, cartão, estornos), validada com a plataforma falsa; falta o sandbox do Mercado Pago na VM e aprovar o visual: [entregas/fase-4-checkout-e-pagamento.md](entregas/fase-4-checkout-e-pagamento.md).

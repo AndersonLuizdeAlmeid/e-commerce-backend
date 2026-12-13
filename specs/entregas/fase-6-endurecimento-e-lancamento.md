@@ -147,7 +147,7 @@ Cada script entra no `database/gerar-scripts.sh`: a V0021 já está em `database
 | # | O que falta | Quando | Impacto se não chegar |
 |---|-------------|--------|-----------------------|
 | 1 | **Domínio `.com.br`** escolhido e registrado (registro.br) e conta na **Cloudflare** com o DNS apontado | Início da 6.5 | Sem produção, staging, Resend, Search Console nem Merchant Center |
-| 2 | **VM de produção**: provedor, região São Paulo, 2 vCPU e 4 GB (arquivo 18 §7) | Início da 6.5 | Idem |
+| 2 | **VM de produção**: a VM em **São Paulo** da Infra 2 (T14, 13/12/2026), alugada antes da 6.5 e já usada pelo ambiente de testes; 4 vCPU e 8 GB para testes, staging e produção juntos (arquivo 18 §7) | Infra 2, antes da 6.5 | Idem; fora do Brasil, o Melhor Envio bloqueia o IP e não há frete real |
 | 3 | Contas no **Resend**, no **Grafana Cloud** e no Google (**Search Console** e **Merchant Center**) | Durante a 6.5 e a 6.6 | Sem e-mail real, sem alerta de 5xx e sem Google |
 | 4 | **Dados legais da loja**: razão social, CNPJ, endereço, e-mail e telefone de atendimento; política de trocas da MO | Antes de fechar a 6.3 | As páginas ficam com rascunho e o rodapé fica incompleto: **bloqueia o lançamento** |
 | 5 | **Revisão dos textos legais** (privacidade, termos, trocas). Recomendo um advogado; o rascunho desta fase é ponto de partida, não parecer | Antes da 6.7 | Risco jurídico seu |
@@ -204,7 +204,7 @@ Primeiro só build (A), depois banco (B) e por último execução (C). **A fase 
 | 6.2 — Segurança | ✅ Implementada e validada em 18/11/2026. Falta a varredura ZAP (C6), que depende do staging, e conferir a CSP com o cartão no sandbox (C5). Duas decisões de senha e login esperam você (abaixo) |
 | 6.3 — LGPD, páginas legais e devolução | ✅ Implementada e validada em 20/11/2026. Os textos de `/privacidade`, `/termos` e `/trocas-e-devolucoes` são rascunho: avisam isso no topo até a identificação da loja estar completa, e marcam em vermelho os pontos que a MO precisa decidir (§6, itens 4 e 5) |
 | 6.4 — E2E e carga | 🟡 Implementada e validada localmente em 20/11/2026: 5 fluxos Playwright com axe (job `e2e` no CI da loja) e cenários k6 prontos. Falta o job rodar pela primeira vez no GitHub (depende da tag `main` das imagens do backend, publicada no próximo push na `main`) e o k6 de verdade na VM de produção (C12, 6.5) |
-| 6.5 — Produção e staging | Planejada; depende do domínio e da VM |
+| 6.5 — Produção e staging | Planejada; depende do domínio. A VM é a de São Paulo da Infra 2 |
 | 6.6 — Google | 🟡 Feed implementado e validado em 20/11/2026. Falta configurar as contas (Search Console e Merchant Center), que dependem do domínio (6.5), e conferir C19 e C20 |
 | 6.7 — Homologação e lançamento | Planejada |
 

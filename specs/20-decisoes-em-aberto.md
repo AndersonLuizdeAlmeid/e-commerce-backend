@@ -43,6 +43,7 @@
 | T11 | Minimal APIs ou Controllers? | **Minimal APIs** | 03 |
 | T12 | Idioma | **Inglês no código, pt-BR nas mensagens** | todos |
 | T13 | Jobs | **`BackgroundService` próprio** | 25 |
+| T14 | Região da VM (decidido em 13/12/2026) | **São Paulo (Brasil)**, numa VM própria da loja fora da Contabo. O Melhor Envio bloqueia IP de fora do Brasil (`E-WAF-0003`, visto com a VM na França) e, sem ele, a loja só tem o frete de contingência. Plano em `entregas/infra-2-vm-brasil.md` | 18, 22 |
 
 ## 3b. Decididas em 21/10/2026 (segunda rodada)
 

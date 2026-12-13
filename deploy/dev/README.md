@@ -4,6 +4,11 @@ Loja, API e banco numa VM compartilhada, acessíveis só pela rede privada do Ta
 [specs/entregas/infra-1-ambiente-dev.md](../../specs/entregas/infra-1-ambiente-dev.md); visão geral dos ambientes no
 [arquivo 18](../../specs/18-devops-ambiente.md).
 
+> **Mudança de VM (Infra 2, decidida em 13/12/2026):** o ambiente sai da VM da Contabo na França (`mo-dev`,
+> `157.173.113.54`) para uma VM própria da loja em **São Paulo** (`mo-sp`), porque o Melhor Envio bloqueia IP de fora
+> do Brasil. Plano e checklist em [specs/entregas/infra-2-vm-brasil.md](../../specs/entregas/infra-2-vm-brasil.md).
+> Os passos abaixo valem para as duas; onde muda algo, está indicado.
+
 | Arquivo | Para quê |
 |---------|----------|
 | `bootstrap.sh` | Prepara a VM. Roda como root e pode rodar de novo |
@@ -15,11 +20,19 @@ Loja, API e banco numa VM compartilhada, acessíveis só pela rede privada do Ta
 | `tailscale-policy.hujson` | Política da rede privada |
 
 Os comandos abaixo são para rodar **na VM, como root**: pelo SSH de sempre (`ssh root@IP-PÚBLICO` ou, com o Tailscale
-ligado, `ssh root@mo-dev`) ou pelo VNC da Contabo.
+ligado, `ssh root@mo-dev`, ou `ssh root@mo-sp` na VM do Brasil) ou pelo console do provedor (VNC, no caso da Contabo).
 
 ## Preparar a VM (uma vez)
 
-1. **Snapshot** da VM no painel da Contabo.
+0. **Só na VM do Brasil (Infra 2), antes de tudo:** conferir que o Melhor Envio aceita o IP novo. Se der `403`, pare
+   aqui (Infra 2 §8):
+
+   ```bash
+   curl -s -o /dev/null -w "HTTP %{http_code}\n" -A "teste" https://sandbox.melhorenvio.com.br/api/v2/me   # 302 ou 401 = passa
+   curl -s https://ipinfo.io/country                                                                          # BR
+   ```
+
+1. **Snapshot** da VM no painel do provedor.
 2. **Tailscale:** criar a conta (plano pessoal), instalar no seu PC e entrar com a mesma conta.
 3. No painel do Tailscale:
    - **Access controls:** colar `tailscale-policy.hujson` no lugar da política padrão e salvar.
@@ -30,6 +43,10 @@ ligado, `ssh root@mo-dev`) ou pelo VNC da Contabo.
    curl -fsSL https://raw.githubusercontent.com/AndersonLuizdeAlmeid/e-commerce-backend/main/deploy/dev/bootstrap.sh -o /root/bootstrap.sh
    UFW_ALLOW="80/tcp 443/tcp" bash /root/bootstrap.sh
    ```
+
+   Na VM do Brasil, com outro nome na rede privada, para não colidir com a `mo-dev` da Contabo enquanto ela existir:
+   `TS_HOSTNAME=mo-sp UFW_ALLOW="80/tcp 443/tcp" bash /root/bootstrap.sh`. Os endereços passam a ser
+   `https://mo-sp.<sua-rede>.ts.net` e devem ir para `STORE_URL` e `API_URL` no GitHub (passo 5).
 
    `UFW_ALLOW` lista as portas de programas que rodam fora do Docker e devem continuar públicas (nesta VM, o nginx
    nas 80 e 443). Sem isso, o script não liga o firewall para não derrubá-los.
@@ -42,7 +59,10 @@ ligado, `ssh root@mo-dev`) ou pelo VNC da Contabo.
    - No frontend, também as variáveis `STORE_URL` (`https://mo-dev.<sua-rede>.ts.net`) e `API_URL` (o mesmo endereço
      com `:8443`), **um endereço em cada**. O CI recusa valor fora desse formato antes do build.
 6. Merge na `main` do backend e depois do frontend: o primeiro deploy sobe o banco e a API, e a loja só depois deles.
-7. Trocar a **senha do VNC** da Contabo por uma forte e guardá-la: é o acesso de emergência.
+7. Trocar a **senha do console** do provedor (VNC, na Contabo) por uma forte e guardá-la: é o acesso de emergência.
+
+Na troca para a VM do Brasil, os segredos do passo 5 substituem os da Contabo nos **dois** repositórios antes do próximo
+push: a partir daí, a Contabo não recebe mais versões.
 
 ## No dia a dia
 
@@ -74,7 +94,8 @@ A mesma VM vira o ambiente de testes da equipe interna, aberto pelo navegador se
 
 ### Ligar
 
-1. **DNS (GoDaddy):** registros `A` de `loja-teste` e `api-loja-teste` apontando para o IP público da VM (`157.173.113.54`).
+1. **DNS (GoDaddy):** registros `A` de `loja-teste` e `api-loja-teste` apontando para o IP público da VM (Contabo:
+   `157.173.113.54`; na VM do Brasil, o IP novo).
 2. **Resend:** domínio `contrax.one` verificado (SPF e DKIM no DNS) e uma API key só com permissão de envio.
 3. **`.env` da VM** (`/opt/mo/.env`, como root), colando os valores direto no arquivo:
 
@@ -235,15 +256,16 @@ Sem configuração nenhuma, a API usa o frete simulado. Para usar o sandbox do M
 
 3. No painel, **Configurações de frete** com o CEP de origem real, e peso e medidas nas peças.
 
-**A VM atual (França) é bloqueada pelo firewall do Melhor Envio** (visto em 13/12/2026): qualquer chamada, mesmo sem
-token, volta `403` com "Acesso bloqueado (E-WAF-0003)", e a loja cai no frete de contingência. Para conferir:
+**A VM da Contabo (França) é bloqueada pelo firewall do Melhor Envio** (visto em 13/12/2026): qualquer chamada, mesmo
+sem token, volta `403` com "Acesso bloqueado (E-WAF-0003)", e a loja cai no frete de contingência. Por isso a loja vai
+para a VM de São Paulo (Infra 2). Para conferir uma VM:
 
 ```bash
 curl -s -o /dev/null -w "HTTP %{http_code}\n" -A "teste" https://sandbox.melhorenvio.com.br/api/v2/me   # 403 = bloqueado; 302 ou 401 = passa
 ```
 
-Do Brasil a chamada passa. Enquanto o IP não for liberado pelo suporte do Melhor Envio, a cotação real só pode ser
-conferida por fora da loja, de um computador no Brasil.
+Do Brasil a chamada passa. Enquanto a loja estiver na Contabo, a cotação real só pode ser conferida por fora dela, de
+um computador no Brasil.
 
 ## Backup e restauração
 
