@@ -217,6 +217,34 @@ SCRIPT
 chmod +x /root/mp-webhook-check.sh && /root/mp-webhook-check.sh
 ```
 
+## Frete com o Melhor Envio (Fase 3.3)
+
+Sem configuração nenhuma, a API usa o frete simulado. Para usar o sandbox do Melhor Envio:
+
+1. **Token** (sandbox.melhorenvio.com.br → Integrações → Permissões de acesso → Gerar novo token), com o escopo
+   `shipping-calculate`. Ele só aparece uma vez.
+2. **`.env` da VM**, sem o token aparecer na tela:
+
+   ```bash
+   read -rsp "Token do Melhor Envio: " T; echo
+   read -rp  "E-mail de contato técnico: " E
+   printf '\nSHIPPING_PROVIDER=MelhorEnvio\nMELHORENVIO_TOKEN=%s\nMELHORENVIO_USER_AGENT=MO Loja (%s)\n' "$T" "$E" >> /opt/mo/.env
+   unset T
+   mo-compose up -d api                        # a API só lê o token ao subir
+   ```
+
+3. No painel, **Configurações de frete** com o CEP de origem real, e peso e medidas nas peças.
+
+**A VM atual (França) é bloqueada pelo firewall do Melhor Envio** (visto em 13/12/2026): qualquer chamada, mesmo sem
+token, volta `403` com "Acesso bloqueado (E-WAF-0003)", e a loja cai no frete de contingência. Para conferir:
+
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" -A "teste" https://sandbox.melhorenvio.com.br/api/v2/me   # 403 = bloqueado; 302 ou 401 = passa
+```
+
+Do Brasil a chamada passa. Enquanto o IP não for liberado pelo suporte do Melhor Envio, a cotação real só pode ser
+conferida por fora da loja, de um computador no Brasil.
+
 ## Backup e restauração
 
 O `mo-backup` roda todo dia às 03:30 e guarda 7 dias em `/opt/mo/backups`. Cobre **só o banco**: as fotos enviadas pelo

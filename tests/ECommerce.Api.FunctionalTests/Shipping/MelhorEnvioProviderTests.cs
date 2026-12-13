@@ -13,8 +13,9 @@ using WireMock.Server;
 namespace ECommerce.Api.FunctionalTests.Shipping;
 
 /// <summary>
-/// O adaptador contra um servidor simulado, com o pipeline de resiliência de verdade. As respostas seguem a documentação
-/// do Melhor Envio; quando houver token, entram respostas gravadas do sandbox (arquivo 22 §6).
+/// O adaptador contra um servidor simulado, com o pipeline de resiliência de verdade. Os casos de erro seguem a
+/// documentação do Melhor Envio; os de sucesso e de serviço não atendido usam respostas gravadas do sandbox em
+/// <c>Shipping/Recorded</c> (arquivo 22 §6).
 /// </summary>
 public sealed class MelhorEnvioProviderTests : IDisposable
 {
@@ -112,6 +113,40 @@ public sealed class MelhorEnvioProviderTests : IDisposable
         only.Price.ToString(CultureInfo.InvariantCulture).ShouldBe("40.00");
         only.DeliveryDays.ShouldBe(4);
     }
+
+    /// <summary>Resposta gravada do sandbox em 13/12/2026 (01001-000 → 20040-020, 300 g): todos os serviços atendem.</summary>
+    [Fact, Trait("Spec", "22-ADAPTER")]
+    public async Task RecordedSandbox_AllServices_KeepsOnlyPacAndSedex()
+    {
+        Respond(200, Recorded("melhorenvio-calculate-sp-rj.json"));
+
+        var result = await Provider.QuoteAsync(Request(), Ct);
+
+        result.Value.ShouldBe([
+            new ShippingQuote(ShippingServices.Pac, ShippingServices.Pac, 18.40m, 6),
+            new ShippingQuote(ShippingServices.Sedex, ShippingServices.Sedex, 28.85m, 2),
+        ]);
+    }
+
+    /// <summary>
+    /// Resposta gravada do sandbox em 13/12/2026 (01001-000 → 69900-000, caixa de 8 kg): serviço que não atende vem só com
+    /// <c>error</c>, sem preço; os que atendem não trazem a chave <c>error</c>.
+    /// </summary>
+    [Fact, Trait("Spec", "22-ADAPTER")]
+    public async Task RecordedSandbox_ServicesWithError_AreLeftOut()
+    {
+        Respond(200, Recorded("melhorenvio-calculate-caixa-grande-ac.json"));
+
+        var result = await Provider.QuoteAsync(Request(), Ct);
+
+        result.Value.ShouldBe([
+            new ShippingQuote(ShippingServices.Pac, ShippingServices.Pac, 71.13m, 10),
+            new ShippingQuote(ShippingServices.Sedex, ShippingServices.Sedex, 169.76m, 6),
+        ]);
+    }
+
+    private static string Recorded(string file) =>
+        File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "Shipping", "Recorded", file));
 
     [Fact, Trait("Spec", "22-ADAPTER")]
     public async Task NoServiceAvailable_IsUnavailable()

@@ -1,6 +1,6 @@
 # Entrega — Fase 3: Estoque, sacola e frete
 
-**Status:** Planejada em 02/11/2026. **Fatias 3.1 e 3.2 implementadas e validadas com banco, API em container e build de produção em 02/11/2026** (seção 8); na 3.1 faltam a câmera e o leitor USB de verdade. **Fatia 3.3 implementada com provedor falso, sem validação contra o Melhor Envio de verdade**, que depende do token de sandbox. **Fatia 3.4 implementada e validada com banco, API em container e build de produção.**
+**Status:** Planejada em 02/11/2026. **Fatias 3.1 e 3.2 implementadas e validadas com banco, API em container e build de produção em 02/11/2026** (seção 8); na 3.1 faltam a câmera e o leitor USB de verdade. **Fatia 3.3 implementada; a cotação do sandbox do Melhor Envio foi validada em 13/12/2026 por fora da loja** (do PC, com o token real), mas **a VM de dev não alcança o Melhor Envio**: o firewall deles bloqueia o IP da VM, que fica na França (seção 8, 13/12/2026). **Fatia 3.4 implementada e validada com banco, API em container e build de produção.**
 **Repositórios:** `e-commerce-backend` e `e-commerce-frontend` (branch `feat/fase-3` nos dois).
 
 ## 1. Contexto
@@ -188,7 +188,7 @@ Primeiro só build (A), depois banco pelo DBeaver (B) e por último execução (
 |-------|----------|
 | 3.1 — Estoque | Implementada e validada em 02/11/2026; falta leitura com aparelho real |
 | 3.2 — Sacola | Implementada e validada em 02/11/2026; falta aprovar o visual |
-| 3.3 — Cotação de frete | Implementada em 02/11/2026 com provedor falso. **Não fecha sem o token do Melhor Envio** |
+| 3.3 — Cotação de frete | Implementada em 02/11/2026. Token, IDs de serviço e formato da resposta conferidos no sandbox em 13/12/2026. **Não fecha enquanto a API não alcançar o Melhor Envio** (IP da VM bloqueado) |
 | 3.4 — Regras de frete | Implementada e validada em 02/11/2026, sobre o provedor falso |
 
 ### 3.1 — Validação (02/11/2026)
@@ -300,11 +300,28 @@ As regras não dependem do provedor: são aplicadas sobre o preço que ele devol
 
 | Pendência | Situação |
 |-----------|----------|
-| Cotação real (C11, C13, C14) | ⏳ Depende do token do Melhor Envio |
+| Cotação real (C11, C13, C14) | ⏳ Token pronto e resposta conferida (13/12/2026); depende de a API alcançar o Melhor Envio |
 | Câmera e leitor USB reais (C5), toque em celular | ⏳ Depende de aparelho |
 | Aprovação do visual da sacola | ⏳ Depende da loja |
 
 **Para fechar a 3.3:** configurar o token e o User-Agent, trocar para `MelhorEnvio`, conferir C11, C13 e C14, gravar respostas reais nos testes do adaptador e confirmar como o serviço não atendido vem na resposta, ponto que a documentação não descreve e que hoje é tratado por `error` ou falta de preço.
+
+### 3.3 — Sandbox do Melhor Envio (13/12/2026)
+
+Conta e token de sandbox criados (escopo `shipping-calculate`), com `SHIPPING_PROVIDER=MelhorEnvio`, `MELHORENVIO_TOKEN` e `MELHORENVIO_USER_AGENT` no `.env` da VM.
+
+| # | Resultado |
+|---|-----------|
+| Acesso pela VM | ❌ O firewall do Melhor Envio responde `403` com a página "Acesso bloqueado (E-WAF-0003) — Dispositivo bloqueado", **mesmo sem token**. A VM fica na França (`ipinfo.io/country` = `FR`). Do PC da equipe, no Brasil, a mesma chamada passa |
+| Token e cotação | ✅ Do PC, `POST /api/v2/me/shipment/calculate` de 01001-000 para 20040-020 com 300 g: PAC R$ 18,40 em 6 dias, SEDEX R$ 28,85 em 2 dias, Mini Envios R$ 14,29 em 9 dias, mais dois serviços da Jadlog |
+| IDs de serviço | ✅ PAC = 1 e SEDEX = 2, os padrões de `PacServiceId` e `SedexServiceId` |
+| Serviço não atendido | ✅ Esclarecido: vem **só** com `error` em texto ("Transportadora não atende este trecho.", "Dimensões do objeto ultrapassam o limite da transportadora."), sem `price`; os serviços que atendem não trazem a chave `error`. É o que o adaptador já trata |
+| Respostas gravadas | ✅ As duas respostas estão em `tests/ECommerce.Api.FunctionalTests/Shipping/Recorded` e entram em dois testes novos do adaptador; os 13 testes do adaptador passam |
+| C11, C13, C14 | ⏳ Dependem de a API alcançar o Melhor Envio |
+
+A chamada de teste usou `package`, e o adaptador envia `products` com `services=1,2`: o formato da resposta é o mesmo, mas a primeira cotação pela própria API ainda precisa ser conferida.
+
+**Para fechar a 3.3:** a API precisa sair por um IP que o Melhor Envio aceite: liberação do IP da VM pelo suporte deles, ou a VM de produção no Brasil (6.5). Depois, conferir C11, C13 e C14 na loja.
 
 ## 9. Riscos e pontos de atenção
 
@@ -313,5 +330,6 @@ As regras não dependem do provedor: são aplicadas sobre o preço que ele devol
 | O pacote é uma estimativa (P9): pode divergir do que a loja paga na etiqueta | Conferir C14 com peças reais; ajustar a caixa no painel. Se errar muito, revisar a regra antes da Fase 4 |
 | Fila serial do Outbox (risco aberto na 2B): sequências de entrada podem atrasar e-mails | P12 reduz o volume ao mínimo. A revisão segue na Fase 6 |
 | A mescla soma: uma resposta perdida seguida de nova tentativa duplicaria as quantidades | Reenvio só no próximo login. Se aparecer em uso real, a mescla ganha `Idempotency-Key` |
-| Respostas reais do Melhor Envio podem diferir da documentação | Os testes do adapter usam respostas gravadas assim que houver token, antes de fechar a 3.3 |
-| A lista de serviços (PAC e SEDEX) depende de identificadores do provedor | Identificadores em configuração, conferidos no sandbox |
+| Respostas reais do Melhor Envio podem diferir da documentação | ✅ Conferido em 13/12/2026: os testes do adapter usam respostas gravadas do sandbox |
+| O Melhor Envio bloqueia IP de fora do Brasil (visto com a VM na França, `E-WAF-0003`) | A VM de produção (6.5) precisa estar no Brasil, ou ter o IP liberado pelo suporte do Melhor Envio. Sem isso, a loja só vende com o frete de contingência |
+| A lista de serviços (PAC e SEDEX) depende de identificadores do provedor | ✅ Conferidos no sandbox em 13/12/2026: PAC = 1, SEDEX = 2, os padrões da configuração |

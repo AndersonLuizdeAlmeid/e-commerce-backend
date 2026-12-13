@@ -1,0 +1,116 @@
+[
+  {
+    "id": 1,
+    "name": "PAC",
+    "price": "71.13",
+    "custom_price": "71.13",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 10,
+    "delivery_range": {
+      "min": 9,
+      "max": 10
+    },
+    "custom_delivery_time": 10,
+    "custom_delivery_range": {
+      "min": 9,
+      "max": 10
+    },
+    "packages": [
+      {
+        "price": "71.13",
+        "discount": "0.00",
+        "format": "box",
+        "dimensions": {
+          "height": 30,
+          "width": 30,
+          "length": 40
+        },
+        "weight": "8.00",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 1,
+      "name": "Correios",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/correios.png"
+    }
+  },
+  {
+    "id": 2,
+    "name": "SEDEX",
+    "price": "169.76",
+    "custom_price": "169.76",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 6,
+    "delivery_range": {
+      "min": 5,
+      "max": 6
+    },
+    "custom_delivery_time": 6,
+    "custom_delivery_range": {
+      "min": 5,
+      "max": 6
+    },
+    "packages": [
+      {
+        "price": "169.76",
+        "discount": "0.00",
+        "format": "box",
+        "dimensions": {
+          "height": 30,
+          "width": 30,
+          "length": 40
+        },
+        "weight": "8.00",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 1,
+      "name": "Correios",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/correios.png"
+    }
+  },
+  {
+    "id": 3,
+    "name": ".Package",
+    "error": "Transportadora não atende este trecho.",
+    "company": {
+      "id": 2,
+      "name": "Jadlog",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/jadlog.png"
+    }
+  },
+  {
+    "id": 4,
+    "name": ".Com",
+    "error": "Transportadora não atende este trecho.",
+    "company": {
+      "id": 2,
+      "name": "Jadlog",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/jadlog.png"
+    }
+  },
+  {
+    "id": 17,
+    "name": "Mini Envios",
+    "error": "Dimensões do objeto ultrapassam o limite da transportadora.",
+    "company": {
+      "id": 1,
+      "name": "Correios",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/correios.png"
+    }
+  }
+]

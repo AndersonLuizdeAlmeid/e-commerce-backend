@@ -1,0 +1,208 @@
+[
+  {
+    "id": 1,
+    "name": "PAC",
+    "price": "18.40",
+    "custom_price": "18.40",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 6,
+    "delivery_range": {
+      "min": 5,
+      "max": 6
+    },
+    "custom_delivery_time": 6,
+    "custom_delivery_range": {
+      "min": 5,
+      "max": 6
+    },
+    "packages": [
+      {
+        "price": "18.40",
+        "discount": "0.00",
+        "format": "box",
+        "dimensions": {
+          "height": 4,
+          "width": 12,
+          "length": 17
+        },
+        "weight": "0.30",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 1,
+      "name": "Correios",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/correios.png"
+    }
+  },
+  {
+    "id": 2,
+    "name": "SEDEX",
+    "price": "28.85",
+    "custom_price": "28.85",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 2,
+    "delivery_range": {
+      "min": 1,
+      "max": 2
+    },
+    "custom_delivery_time": 2,
+    "custom_delivery_range": {
+      "min": 1,
+      "max": 2
+    },
+    "packages": [
+      {
+        "price": "28.85",
+        "discount": "0.00",
+        "format": "box",
+        "dimensions": {
+          "height": 4,
+          "width": 12,
+          "length": 17
+        },
+        "weight": "0.30",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 1,
+      "name": "Correios",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/correios.png"
+    }
+  },
+  {
+    "id": 3,
+    "name": ".Package",
+    "price": "18.17",
+    "custom_price": "18.17",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 4,
+    "delivery_range": {
+      "min": 3,
+      "max": 4
+    },
+    "custom_delivery_time": 4,
+    "custom_delivery_range": {
+      "min": 3,
+      "max": 4
+    },
+    "packages": [
+      {
+        "format": "box",
+        "dimensions": {
+          "height": 4,
+          "width": 12,
+          "length": 17
+        },
+        "weight": "0.30",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 2,
+      "name": "Jadlog",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/jadlog.png"
+    }
+  },
+  {
+    "id": 4,
+    "name": ".Com",
+    "price": "15.96",
+    "custom_price": "15.96",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 3,
+    "delivery_range": {
+      "min": 2,
+      "max": 3
+    },
+    "custom_delivery_time": 3,
+    "custom_delivery_range": {
+      "min": 2,
+      "max": 3
+    },
+    "packages": [
+      {
+        "format": "box",
+        "dimensions": {
+          "height": 4,
+          "width": 12,
+          "length": 17
+        },
+        "weight": "0.30",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 2,
+      "name": "Jadlog",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/jadlog.png"
+    }
+  },
+  {
+    "id": 17,
+    "name": "Mini Envios",
+    "price": "14.29",
+    "custom_price": "14.29",
+    "discount": "0.00",
+    "currency": "R$",
+    "delivery_time": 9,
+    "delivery_range": {
+      "min": 8,
+      "max": 9
+    },
+    "custom_delivery_time": 9,
+    "custom_delivery_range": {
+      "min": 8,
+      "max": 9
+    },
+    "packages": [
+      {
+        "price": "14.29",
+        "discount": "0.00",
+        "format": "box",
+        "dimensions": {
+          "height": 4,
+          "width": 12,
+          "length": 17
+        },
+        "weight": "0.30",
+        "insurance_value": "0.00"
+      }
+    ],
+    "additional_services": {
+      "receipt": false,
+      "own_hand": false,
+      "collect": false
+    },
+    "company": {
+      "id": 1,
+      "name": "Correios",
+      "picture": "https://sandbox.melhorenvio.com.br/images/shipping-companies/correios.png"
+    }
+  }
+]
